@@ -200,16 +200,95 @@ function addToCart(item, qty=1){
   saveCart(cart);
   alert(item.name+" added to cart");
 }
-function updateCartCount(){ const c=getCart().reduce((s,i)=>s+i.qty,0); document.querySelectorAll('#cart-count').forEach(el=>{if(el) el.textContent=c;}); }
-function renderCart(){
-  updateCartCount();
-  const cont=document.getElementById('cart-container'); const cart=getCart(); if(!cont) return;
-  if(cart.length===0){ cont.innerHTML='<div class="alert alert-info">Your cart is empty.</div>'; return; }
-  let html='<table class="table"><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>';
-  let total=0; cart.forEach((it,idx)=>{ const sub=it.price*it.qty; total+=sub; html+=`<tr><td>${it.name}</td><td>₹${it.price}</td><td>${it.qty}</td><td>₹${sub}</td></tr>`; });
-  html+=`</tbody></table><div class="text-end fs-5">Total: <strong>₹${total}</strong></div>`;
-  cont.innerHTML=html;
+
+function removeFromCart(id) {
+  let cart = getCart();
+  cart = cart.filter(item => item.id !== id);
+  saveCart(cart);
+  renderCart(); // refresh the cart view
 }
+
+function checkout(total) {
+  const taxRate = 0.18; // 18% GST
+  const tax = total * taxRate;
+  const grandTotal = total + tax;
+
+  // Simple billing summary
+  const billHTML = `
+    <div class="checkout-summary" style="background:#fffbea; border-radius:12px; padding:20px; box-shadow:0 0 10px rgba(0,0,0,0.1);">
+      <h4 class="mb-3">Final Billing Summary</h4>
+      <p>Subtotal: ₹${total}</p>
+      <p>GST (18%): ₹${tax.toFixed(2)}</p>
+      <hr>
+      <h5>Grand Total: ₹${grandTotal.toFixed(2)}</h5>
+      <button id="confirm-checkout" class="btn btn-primary mt-3">Confirm Purchase</button>
+    </div>
+  `;
+
+  const cont = document.getElementById('cart-container');
+  cont.innerHTML = billHTML;
+
+  // Confirm button clears cart
+  document.getElementById('confirm-checkout').addEventListener('click', () => {
+    alert('✅ Purchase successful! Thank you for shopping.');
+    localStorage.removeItem('cart');
+    renderCart();
+  });
+}
+
+function updateCartCount(){ const c=getCart().reduce((s,i)=>s+i.qty,0); document.querySelectorAll('#cart-count').forEach(el=>{if(el) el.textContent=c;}); }
+function renderCart() {
+  updateCartCount();
+  const cont = document.getElementById('cart-container');
+  const cart = getCart();
+  if (!cont) return;
+
+  if (cart.length === 0) {
+    cont.innerHTML = '<div class="alert alert-info">Your cart is empty.</div>';
+    return;
+  }
+
+  let html = '<table class="table"><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th>Action</th></tr></thead><tbody>';
+  let total = 0;
+
+  cart.forEach((it, idx) => {
+    const sub = it.price * it.qty;
+    total += sub;
+    html += `
+      <tr>
+        <td>${it.name}</td>
+        <td>₹${it.price}</td>
+        <td>${it.qty}</td>
+        <td>₹${sub}</td>
+        <td><button class="btn btn-sm btn-danger remove-item" data-id="${it.id}">Remove</button></td>
+      </tr>`;
+  });
+
+  html += `
+  </tbody></table>
+  <div class="text-end fs-5 mb-3">Total: <strong>₹${total}</strong></div>
+  <div class="text-end">
+    <button id="checkout-btn" class="btn btn-success">Proceed to Checkout</button>
+  </div>`;
+cont.innerHTML = html;
+
+// Attach remove buttons
+document.querySelectorAll('.remove-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    removeFromCart(btn.dataset.id);
+  });
+});
+
+// Checkout button event
+const checkoutBtn = document.getElementById('checkout-btn');
+if (checkoutBtn) {
+  checkoutBtn.addEventListener('click', () => {
+    checkout(total);
+  });
+}
+}
+
+
 
 function validatePassword(pw){
   if(pw.length<8) return {ok:false,message:'Password must be at least 8 chars'};
@@ -252,3 +331,23 @@ function checkout(){
   alert("Order placed successfully!");
   window.location='account.html';
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
